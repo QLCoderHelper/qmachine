@@ -1,8 +1,8 @@
-import { LEVELS, CHAPTERS } from './levels.js?v=20261208e';
+import { LEVELS, CHAPTERS } from './levels.js?v=20261208f';
 import {
   makeEmptyMachine, parseMachine, machineToText, machineStats,
   run, runTests, DIR_CHARS, ERRORS, COLOR_NAMES,
-} from './sim.js?v=20261208e';
+} from './sim.js?v=20261208f';
 
 const $ = (s, el = document) => el.querySelector(s);
 const REPO = 'QLCoderHelper/qmachine';
@@ -319,7 +319,7 @@ function renderStats() {
   const recs = recordsOf(lv);
   $('#records').innerHTML = [
     ['area', '最小面积', '格', (r) => `${r.area} 格`, (r) => `组件 ${r.components} · 步数 ${r.steps}`],
-    ['components', '最少组件', '件', (r) => `${r.components} 件`, (r) => `面积 ${r.area} · 步数 ${r.steps}`],
+    ['components', '最少组件', '件', (r) => `${r.components} 件`, (r) => (r.components === 0 ? '本关不需要读格/写格' : `面积 ${r.area} · 步数 ${r.steps}`)],
     ['steps', '最少步数', '步', (r) => `${r.steps} 步`, (r) => `面积 ${r.area} · 组件 ${r.components}`],
   ].map(([dim, label, , main, sub]) => {
     const r = recs[dim];
@@ -342,7 +342,8 @@ function renderBoards(lv) {
     const m = DIM_META[d];
     const star = starOf(lv, d);
     const value = own ? `${own[d]} ${m.unit}` : '空';
-    const gap = own && !star ? `<i>差 ${own[d] - recs[d][d]} ${m.unit}</i>` : own ? '<i>已达最优</i>' : `<i>最优 ${recs[d][d]} ${m.unit}</i>`;
+    const best = d === 'components' && recs[d].components === 0 ? '0 件（无需读/写格）' : `最优 ${recs[d][d]} ${m.unit}`;
+    const gap = own && !star ? `<i>差 ${own[d] - recs[d][d]} ${m.unit}，最优 ${recs[d][d]} ${m.unit}</i>` : own ? '<i>已达最优</i>' : `<i>${best}</i>`;
     return `<div class="board-row${star ? ' star' : ''}">
       <span class="k">${m.board}</span>
       <b>${value}</b>
@@ -393,7 +394,8 @@ function boardsOf(lv) {
 function starOf(lv, dim) {
   const b = boardsOf(lv)[dim];
   const rec = recordsOf(lv)[dim];
-  return !!b && typeof b[dim] === 'number' && b[dim] > 0 && b[dim] <= rec[dim];
+  /* 0 件也是合法成绩（直通关不需要读格/写格），所以不能排除 0 */
+  return !!b && typeof b[dim] === 'number' && b[dim] <= rec[dim];
 }
 function starsOf(lv) { return DIMS.filter((d) => starOf(lv, d)).length; }
 function totalStars() { return LEVELS.reduce((n, lv) => n + starsOf(lv), 0); }
