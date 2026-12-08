@@ -6,6 +6,7 @@
 // 环境变量：GITHUB_TOKEN / ISSUE_NUMBER / ISSUE_BODY / ISSUE_REPO
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import path from 'node:path';
 import { checkSolution } from './check.js';
 import { LEVELS, LEVEL_BY_ID } from '../assets/levels.js';
 
@@ -94,33 +95,49 @@ async function main() {
     return;
   }
 
+  // 三项记录分开收录：最小面积 / 最少组件 / 最少步数，可能来自三台不同的机器
   const bests = JSON.parse(readFileSync('bests.json', 'utf8'));
-  const cur = bests[levelId] || level.best;
-  const better = res.stats.area < cur.area || (res.stats.area === cur.area && res.stats.components < cur.components);
-  const tied = !better && res.stats.area === cur.area && res.stats.components === cur.components;
+  const mine = res.mine;
+  const cur = res.records;
+  const better = res.better;
+  const DIMS = ['area', 'components', 'steps'];
+  const NM = { area: '最小面积', components: '最少组件', steps: '最少步数' };
+  const UNIT = { area: '格', components: '件', steps: '步' };
+  const tied = !better.any && DIMS.every((d) => mine[d] === cur[d][d]);
 
   let md = `✅ **通过全部 ${res.total} 个测试** · 关卡 \`${levelId}\`（${level.title}）\n\n`;
-  md += '| | 你的方案 | 已知最佳 |\n| --- | --- | --- |\n';
-  md += `| 面积 | **${res.stats.area}**（${res.stats.height}×${res.stats.width}） | ${cur.area} |\n`;
-  md += `| 组件 | **${res.stats.components}** | ${cur.components} |\n\n`;
+  md += '| 指标 | 你的方案 | 当前记录 | 结果 |\n| --- | --- | --- | --- |\n';
+  md += `| 面积 | **${mine.area}**（${res.stats.height}×${res.stats.width}） | ${cur.area.area} | ${better.area ? '🏆 新纪录' : mine.area === cur.area.area ? '持平' : '未破'} |\n`;
+  md += `| 组件 | **${mine.components}** | ${cur.components.components} | ${better.components ? '🏆 新纪录' : mine.components === cur.components.components ? '持平' : '未破'} |\n`;
+  md += `| 步数 | **${mine.steps}** | ${cur.steps.steps} | ${better.steps ? '🏆 新纪录' : mine.steps === cur.steps.steps ? '持平' : '未破'} |\n\n`;
+  md += '> 步数按本关「样例 2」的输入计；三项记录互不同步，一台机器可以只破其中一项。\n\n';
 
-  if (better) {
-    bests[levelId] = { area: res.stats.area, components: res.stats.components, solution: code };
-    writeFileSync('bests.json', JSON.stringify(bests, null, 2) + '\n');
+  if (better.any) {
+    const dir = path.resolve(import.meta.dirname, '..');
+    const file = path.join(dir, 'bests.json');
+    const store = JSON.parse(readFileSync(file, 'utf8'));
+    store[levelId] = store[levelId] || {};
+    const won = [];
+    for (const d of DIMS) {
+      if (!better[d]) continue;
+      store[levelId][d] = { area: mine.area, components: mine.components, steps: mine.steps, solution: code };
+      won.push(`${NM[d]} ${mine[d]}${UNIT[d]}`);
+    }
+    writeFileSync(file, JSON.stringify(store, null, 2) + '\n');
     try {
       execSync('git config user.name "github-actions[bot]"');
       execSync('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
       execSync('git add bests.json');
-      execSync(`git commit -m "record(${levelId}): ${res.stats.area} 格 / ${res.stats.components} 件"`);
+      execSync(`git commit -m "record(${levelId}): ${won.join(' / ')}"`);
       execSync('git push origin HEAD:main');
-      md += '🎉 **新纪录**，已写入 `bests.json`，网站上的「已知最佳」会自动更新。';
+      md += `🎉 **破了 ${won.length} 项记录**（${won.join('、')}），已写入 \`bests.json\`，网页上对应的那条记录会自动更新。`;
     } catch (e) {
       md += `⚠️ 成绩有效，但自动提交失败（${String(e.message).split('\n')[0]}）。维护者可以手动更新 bests.json。`;
     }
   } else if (tied) {
-    md += '成绩和现有最佳持平，没有更新记录。';
+    md += '三项都和现有记录持平，没有更新记录。';
   } else {
-    md += `还不如现有最佳（${cur.area} 格 / ${cur.components} 件），再压一压？`;
+    md += '三项都还没破：可以在面积、组件、步数里挑一项专门优化，任意一项更好都算新纪录。';
   }
 
   await comment(md);

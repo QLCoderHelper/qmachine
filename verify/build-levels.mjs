@@ -390,25 +390,53 @@ for (const [i, spec] of L.entries()) {
   const cases = buildCases(fn, i);
   const fails = cases.filter(([inp, want]) => { const r = run(m, inp, { maxSteps: 60000 }); return !(r.ok && r.output === want); });
   const st = machineStats(m);
+  // 步数统一按「样例 2 的输入」量：同一台机器、同一串输入，才可比
+  const demo = POOL[PICKS[i % PICKS.length][1]];
+  const dr = run(m, demo, { maxSteps: 60000 });
+  const steps = dr.ok ? dr.steps : 0;
   if (fails.length) { console.log('TEST FAIL', spec.id, fails.length, JSON.stringify(fails[0])); bad++; }
-  rows.push({ spec, i, text, st, ok: !fails.length });
+  rows.push({ spec, i, text, st, steps, ok: !fails.length });
   console.log(String(i + 1).padStart(2), spec.id.padEnd(9), `${st.area}`.padStart(3), st.components, fails.length ? 'FAIL' : 'ok');
 }
 console.log('合计', L.length, '关，失败', bad);
 
 if (process.argv.includes('--write') && !bad) {
   const CHAP_OF = (i) => (i < 5 ? 1 : i < 13 ? 2 : i < 19 ? 3 : i < 27 ? 4 : i < 35 ? 5 : i < 43 ? 6 : 7);
-  const levels = rows.map(({ spec, i, text, st }) => ({
+  const levels = rows.map(({ spec, i, text, st, steps }) => ({
     id: spec.id, no: i + 1, chap: CHAP_OF(i), title: spec.title, en: spec.en, tag: spec.tag, tech: spec.tech,
     size: [12, 12], blurb: spec.blurb, goal: spec.goal,
     io: (() => { const t = IO[spec.id] || [IN_BASIC, '按本关目标']; return { in: t[0], out: t[1] }; })(),
     samples: (() => { const fn = fnOf(spec); return PICKS[i % PICKS.length].map((k) => [POOL[k], fn(POOL[k])]); })(),
-    fn: fnSource(spec), best: { area: st.area, components: st.components },
+    fn: fnSource(spec), best: { area: st.area, components: st.components, steps },
     hints: spec.hints, solution: text,
   }));
   fs.writeFileSync(path.join(ROOT, 'assets/levels.js'), renderLevels(levels));
-  const bests = Object.fromEntries(levels.map((l) => [l.id, l.best]));
-  fs.writeFileSync(path.join(ROOT, 'bests.json'), JSON.stringify(bests, null, 2) + '\n');
+  // 三个记录分开收录：最小面积 / 最少组件 / 最少步数，可能来自三台不同的机器
+  const DIMS = ['area', 'components', 'steps'];
+  const keyOf = (dim) => dim;
+  const betterIn = (dim, a, b) => {
+    if (!a) return false;
+    if (!b) return true;
+    if (a[keyOf(dim)] !== b[keyOf(dim)]) return a[keyOf(dim)] < b[keyOf(dim)];
+    const rest = DIMS.filter((d) => d !== dim);
+    for (const d of rest) if (a[d] !== b[d]) return a[d] < b[d];
+    return false;
+  };
+  const prevFile = path.join(ROOT, 'bests.json');
+  const prev = fs.existsSync(prevFile) ? JSON.parse(fs.readFileSync(prevFile, 'utf8')) : {};
+  const bests = {};
+  for (const l of levels) {
+    const now = { area: l.best.area, components: l.best.components, steps: l.best.steps };
+    const old = prev[l.id];
+    const norm = {};
+    for (const dim of DIMS) {
+      const o = old && old[dim] && typeof old[dim] === 'object' && typeof old[dim].area === 'number' ? old[dim] : null;
+      norm[dim] = o || (old && typeof old.area === 'number' ? { area: old.area, components: old.components, steps: now.steps } : null);
+    }
+    bests[l.id] = {};
+    for (const dim of DIMS) bests[l.id][dim] = betterIn(dim, norm[dim], now) ? norm[dim] : { ...now };
+  }
+  fs.writeFileSync(prevFile, JSON.stringify(bests, null, 2) + '\n');
   fs.mkdirSync(path.join(ROOT, 'solutions'), { recursive: true });
   for (const l of levels) fs.writeFileSync(path.join(ROOT, 'solutions', `${l.id}.txt`), l.solution + '\n');
   console.log('已写入 assets/levels.js、bests.json、solutions/*.txt');
@@ -429,7 +457,7 @@ function renderLevels(levels) {
     io: { in: ${JSON.stringify(l.io.in)}, out: ${JSON.stringify(l.io.out)} },
     samples: ${JSON.stringify(l.samples)},
     fn: ${l.fn},
-    best: { area: ${l.best.area}, components: ${l.best.components} },
+    best: { area: ${l.best.area}, components: ${l.best.components}, steps: ${l.best.steps} },
     hints: ${JSON.stringify(l.hints)},
     solution: ${JSON.stringify(l.solution)},
   },`).join('\n');

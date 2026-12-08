@@ -1,14 +1,15 @@
-import { LEVELS, CHAPTERS } from './levels.js?v=20261208c';
+import { LEVELS, CHAPTERS } from './levels.js?v=20261208e';
 import {
   makeEmptyMachine, parseMachine, machineToText, machineStats,
   run, runTests, DIR_CHARS, ERRORS, COLOR_NAMES,
-} from './sim.js?v=20261208c';
+} from './sim.js?v=20261208e';
 
 const $ = (s, el = document) => el.querySelector(s);
 const REPO = 'QLCoderHelper/qmachine';
 const K_PROGRESS = 'qm.progress.v1';
 const K_THEME = 'qm.theme';
 const K_DRAFTS = 'qm.drafts.v1';
+const K_BOARDS = 'qm.boards.v1';
 
 const readJSON = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) ?? fb; } catch { return fb; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -19,6 +20,7 @@ const state = {
   tool: { kind: 'belt', dir: 1, color: 'R', colors: ['R', 'B'] },
   progress: readJSON(K_PROGRESS, {}),
   drafts: readJSON(K_DRAFTS, {}),
+  boards: readJSON(K_BOARDS, {}),
   bests: {},
   running: false,
   timer: null,
@@ -158,7 +160,29 @@ function chips(seq) {
 const current = () => LEVELS[state.index];
 /* 演示用第 2 条样例（太短的串看不出过程） */
 const demoPair = (lv) => (lv.samples && (lv.samples[1] || lv.samples[0])) || ['', ''];
-const bestOf = (lv) => state.bests[lv.id] || lv.best;
+const bestOf = (lv) => recordsOf(lv).area;
+/* 三项记录各自独立收录，可能来自三台不同的机器 */
+function recordsOf(lv) {
+  const raw = state.bests[lv.id];
+  const fallback = { area: lv.best.area, components: lv.best.components, steps: lv.best.steps || 0 };
+  const pick = (v) => (v && typeof v === 'object' && typeof v.area === 'number' ? v : null);
+  if (raw && (pick(raw.area) || typeof raw.area === 'number')) {
+    const one = pick(raw.area) || (typeof raw.area === 'number' ? { ...raw, steps: raw.steps || fallback.steps } : null);
+    return {
+      area: one || fallback,
+      components: pick(raw.components) || one || fallback,
+      steps: pick(raw.steps) || one || fallback,
+    };
+  }
+  return { area: fallback, components: fallback, steps: fallback };
+}
+/* 当前机器在「样例 2」上的步数，和记录用同一把尺子量 */
+function stepsOf(lv, m) {
+  if (!m || !machineStats(m).area) return 0;
+  const [inp] = demoPair(lv);
+  const r = run(m, inp, { maxSteps: 60000 });
+  return r.ok ? r.steps : 0;
+}
 
 function renderLevels() {
   const ol = $('#level-list');
@@ -184,7 +208,7 @@ function renderLevels() {
         <div class="level-name">${lv.title}</div>
         <div class="level-sub">${lv.tag}</div>
       </div>
-      <div class="level-score">${rec ? `${rec.area} 格` : ''}<br>${rec ? `${rec.components} 件` : ''}</div>`;
+      <div class="level-score">${rec ? `${rec.area} 格` : ''}<br>${rec ? `${rec.components} 件` : ''}${rec ? `<span class="lv-stars" title="三块答题板点亮 ${starsOf(lv)} / 3">${'★'.repeat(starsOf(lv))}${'☆'.repeat(3 - starsOf(lv))}</span>` : ''}</div>`;
     li.addEventListener('click', () => {
       if (!unlocked) { toast('先通关上一关，再回来挑战这关。'); return; }
       selectLevel(i);
@@ -192,6 +216,7 @@ function renderLevels() {
     ol.appendChild(li);
   });
   $('#progress-text').textContent = `${Object.keys(state.progress).length} / ${LEVELS.length}`;
+  $('#stars-text').textContent = `★ ${totalStars()} / ${STAR_TOTAL}`;
 }
 
 function renderStage() {
@@ -287,15 +312,91 @@ function renderStats() {
   const lv = current();
   const m = state.machine;
   const st = machineStats(m);
+  const mine = { area: st.area, components: st.components, steps: stepsOf(lv, m) };
   $('#my-area').textContent = st.area || '—';
   $('#my-comps').textContent = st.area ? st.components : '—';
-  const best = bestOf(lv);
-  $('#best-area').textContent = best.area;
-  $('#best-comps').textContent = best.components;
-  const url = `https://github.com/${REPO}/issues/new?template=solution.yml&title=${encodeURIComponent(`[方案] ${lv.id} · ${st.area || '?'} 格 / ${st.components} 件`)}`;
+  $('#my-steps').textContent = st.area ? (mine.steps || '—') : '—';
+  const recs = recordsOf(lv);
+  $('#records').innerHTML = [
+    ['area', '最小面积', '格', (r) => `${r.area} 格`, (r) => `组件 ${r.components} · 步数 ${r.steps}`],
+    ['components', '最少组件', '件', (r) => `${r.components} 件`, (r) => `面积 ${r.area} · 步数 ${r.steps}`],
+    ['steps', '最少步数', '步', (r) => `${r.steps} 步`, (r) => `面积 ${r.area} · 组件 ${r.components}`],
+  ].map(([dim, label, , main, sub]) => {
+    const r = recs[dim];
+    const beat = beats(dim, mine, r);
+    return `<div class="rec${beat ? ' beat' : ''}"><span class="k">${label}</span><b>${main(r)}</b><i>${sub(r)}</i>${beat ? '<em>你已破</em>' : ''}</div>`;
+  }).join('');
+  renderBoards(lv);
+  const url = `https://github.com/${REPO}/issues/new?template=solution.yml&title=${encodeURIComponent(`[方案] ${lv.id} · ${st.area || '?'} 格 / ${st.components} 件 / ${mine.steps || '?'} 步`)}`;
   $('#link-issue').href = url;
   $('#link-issue').textContent = '提交 issue';
 }
+
+/* 三块答题板：各存一台机器，各自比最优 */
+function renderBoards(lv) {
+  const b = boardsOf(lv);
+  const recs = recordsOf(lv);
+  $('#board-stars').textContent = `${starsOf(lv)} / 3 ★`;
+  $('#boards').innerHTML = DIMS.map((d) => {
+    const own = b[d];
+    const m = DIM_META[d];
+    const star = starOf(lv, d);
+    const value = own ? `${own[d]} ${m.unit}` : '空';
+    const gap = own && !star ? `<i>差 ${own[d] - recs[d][d]} ${m.unit}</i>` : own ? '<i>已达最优</i>' : `<i>最优 ${recs[d][d]} ${m.unit}</i>`;
+    return `<div class="board-row${star ? ' star' : ''}">
+      <span class="k">${m.board}</span>
+      <b>${value}</b>
+      <span class="st">${star ? '★' : '☆'}</span>
+      ${gap}
+      <button class="mini-btn" data-board="${d}"${own ? '' : ' disabled'}>载入</button>
+    </div>`;
+  }).join('');
+  $('#boards').querySelectorAll('[data-board]').forEach((btn) => {
+    btn.addEventListener('click', () => loadBoard(lv, btn.dataset.board));
+  });
+}
+
+function loadBoard(lv, dim) {
+  const own = boardsOf(lv)[dim];
+  if (!own || !own.text) return;
+  try {
+    const m = parseMachine(own.text);
+    pushUndo();
+    state.machine = m;
+    renderBoard(); renderStats(); saveDraft();
+    toast(`已载入${DIM_META[dim].board}：${own[dim]} ${DIM_META[dim].unit}`);
+  } catch (e) { toast('这块板上的机器读不出来了：' + e.message); }
+}
+
+/* 某一维是否严格更优：先比这一维，再依次比另外两维 */
+const DIMS = ['area', 'components', 'steps'];
+const DIM_META = {
+  area: { board: '面积板', unit: '格', one: '面积' },
+  components: { board: '组件板', unit: '件', one: '组件' },
+  steps: { board: '步数板', unit: '步', one: '步数' },
+};
+const STAR_TOTAL = LEVELS.length * 3;
+function beats(dim, a, b) {
+  if (!b || !a || !a.area) return false;
+  if (a[dim] !== b[dim]) return a[dim] < b[dim];
+  for (const d of DIMS) if (d !== dim && a[d] !== b[d]) return a[d] < b[d];
+  return false;
+}
+
+/* ── 答题板与星星 ────────────────────────────────────────
+   每个问题三块板：面积 / 组件 / 步数各存一台机器、各记一个成绩。
+   板上成绩达到（<=）当前最优记录就点亮一颗星；记录更新后自动重算。 */
+function boardsOf(lv) {
+  const b = state.boards[lv.id] || {};
+  return { area: b.area || null, components: b.components || null, steps: b.steps || null };
+}
+function starOf(lv, dim) {
+  const b = boardsOf(lv)[dim];
+  const rec = recordsOf(lv)[dim];
+  return !!b && typeof b[dim] === 'number' && b[dim] > 0 && b[dim] <= rec[dim];
+}
+function starsOf(lv) { return DIMS.filter((d) => starOf(lv, d)).length; }
+function totalStars() { return LEVELS.reduce((n, lv) => n + starsOf(lv), 0); }
 
 function renderRecord() {
   const el = $('#record');
@@ -303,7 +404,7 @@ function renderRecord() {
   if (!done.length) { el.textContent = '还没有通关记录。'; return; }
   el.innerHTML = done.map((l) => {
     const r = state.progress[l.id];
-    return `<div>${l.no}. ${l.title} — <b>${r.area}</b> 格 / <b>${r.components}</b> 件</div>`;
+    return `<div>${l.no}. ${l.title} — <b>${r.area}</b> 格 / <b>${r.components}</b> 件 / <b>${r.steps || '—'}</b> 步</div>`;
   }).join('');
 }
 
@@ -563,15 +664,38 @@ function judge() {
 function win(st, steps) {
   const lv = current();
   const prev = state.progress[lv.id];
-  const better = !prev || st.area < prev.area || (st.area === prev.area && st.components < prev.components);
+  const better = !prev || st.area < prev.area || (st.area === prev.area && st.components < prev.components)
+    || (st.area === prev.area && st.components === prev.components && steps < (prev.steps || Infinity));
   if (better) {
     state.progress[lv.id] = { area: st.area, components: st.components, steps, at: Date.now() };
     writeJSON(K_PROGRESS, state.progress);
   }
-  const best = bestOf(lv);
-  const beat = st.area < best.area || (st.area === best.area && st.components < best.components);
+  const mine = { area: st.area, components: st.components, steps };
+  const recs = recordsOf(lv);
+  const hit = DIMS.filter((d) => beats(d, mine, recs[d]));
   const next = LEVELS[state.index + 1];
   const sol = machineToText(state.machine);
+
+  /* 三块板分别留档：只有比自己这块板更好才替换 */
+  const starBefore = {};
+  for (const d of DIMS) starBefore[d] = starOf(lv, d);
+  const store = state.boards[lv.id] = state.boards[lv.id] || {};
+  const updated = [];
+  for (const d of DIMS) {
+    const own = store[d];
+    if (!own || beats(d, mine, own)) { store[d] = { ...mine, text: sol, at: Date.now() }; updated.push(d); }
+  }
+  writeJSON(K_BOARDS, state.boards);
+  const starAfter = {};
+  for (const d of DIMS) starAfter[d] = starOf(lv, d);
+  const gained = DIMS.filter((d) => starAfter[d] && !starBefore[d]);
+  const noteOf = (d) => {
+    const r = recs[d];
+    const m = DIM_META[d];
+    const star = starAfter[d];
+    const own = store[d];
+    return `<div class="rec-line${star ? ' good' : ''}"><span>${m.one}</span><b>你 ${own[d]}${star ? ' ★' : ''}</b><i>记录 ${r[d]}</i></div>`;
+  };
 
   openModal(`
     <h2>通关 · ${lv.title}</h2>
@@ -579,24 +703,29 @@ function win(st, steps) {
     <div class="m-stats">
       <div class="m-stat"><span>矩形面积</span><b>${st.area}</b><small> ${st.height}×${st.width}</small></div>
       <div class="m-stat"><span>组件</span><b>${st.components}</b><small> 读+写</small></div>
-      <div class="m-stat"><span>步数</span><b>${steps}</b><small> 示例</small></div>
+      <div class="m-stat"><span>步数</span><b>${steps}</b><small> 样例 2</small></div>
     </div>
-    <p class="m-note ${beat ? 'good' : ''}">
-      已知最佳：${best.area} 格 / ${best.components} 件。${beat ? '你超过了现有记录，欢迎提交 issue 让排行榜更新。' : st.area === best.area && st.components === best.components ? '和现有记录持平。' : '还差一点，可以再压一压。'}
+    <div class="rec-lines">${DIMS.map(noteOf).join('')}</div>
+    <p class="m-note ${gained.length ? 'good' : ''}">
+      ${gained.length
+        ? `点亮 ${gained.length} 颗星（${gained.map((d) => DIM_META[d].board).join('、')}）· 本关 ${starsOf(lv)} / 3 · 全站 ${totalStars()} / ${STAR_TOTAL}。`
+        : `这次没点亮新星——本关 ${starsOf(lv)} / 3。三块板各比各的，把面积、组件、步数分别压到最优就能各拿一颗。`}
+      ${hit.length ? `另外你破了代码库的${hit.map((d) => DIM_META[d].one).join('、')}记录，欢迎提交 issue 让记录和星星重新对齐。` : ''}
     </p>
     <div class="m-actions">
       ${next ? '<button class="primary grow" data-act="next">下一关</button>' : '<button class="primary grow" data-act="close">完成</button>'}
       <button class="ghost" data-act="solution">参考解</button>
       <button class="ghost" data-act="copy">复制方案</button>
-      <a class="ghost" href="https://github.com/${REPO}/issues/new?template=solution.yml&title=${encodeURIComponent(`[方案] ${lv.id} · ${st.area} 格 / ${st.components} 件`)}" target="_blank" rel="noopener">提交更优解</a>
+      <a class="ghost" href="https://github.com/${REPO}/issues/new?template=solution.yml&title=${encodeURIComponent(`[方案] ${lv.id} · ${st.area} 格 / ${st.components} 件 / ${steps} 步`)}" target="_blank" rel="noopener">提交更优解</a>
     </div>
   `, (root) => {
     root.querySelector('[data-act="next"]')?.addEventListener('click', () => { closeModal(); selectLevel(state.index + 1); });
     root.querySelector('[data-act="close"]')?.addEventListener('click', closeModal);
     root.querySelector('[data-act="copy"]')?.addEventListener('click', () => copyText(sol));
     root.querySelector('[data-act="solution"]')?.addEventListener('click', () => {
-      const ref = state.bests[lv.id]?.solution || lv.solution;
-      openModal(`<h2>参考解 · ${lv.title}</h2><p class="m-sub">面积 ${bestOf(lv).area} 格 / 组件 ${bestOf(lv).components} 件。这不是唯一解。</p><div class="sol">${ref.replace(/</g, '&lt;')}</div><div class="m-actions" style="margin-top:16px"><button class="primary grow" data-act="close">知道了</button></div>`, (r2) => {
+      const rec = recs.area;
+      const ref = (state.bests[lv.id] && state.bests[lv.id].area && state.bests[lv.id].area.solution) || lv.solution;
+      openModal(`<h2>参考解 · ${lv.title}</h2><p class="m-sub">面积 ${rec.area} 格 / 组件 ${rec.components} 件 / 步数 ${rec.steps}（样例 2）。这不是唯一解，也不是三项记录共用的解。</p><div class="sol">${ref.replace(/</g, '&lt;')}</div><div class="m-actions" style="margin-top:16px"><button class="primary grow" data-act="close">知道了</button></div>`, (r2) => {
         r2.querySelector('[data-act="close"]').addEventListener('click', closeModal);
       });
     });
@@ -664,7 +793,8 @@ $('#btn-rules').addEventListener('click', () => {
       <p>机器下面有个<b>自定义输入</b>框：随便敲一串 R/B（也可以塞 G、Y 试试会把哨兵搞成什么样），点「跑这条」就能在你这台机器上试跑，不影响通关判定。</p>
       <h3>成绩怎么算</h3>
       <p><b>面积</b>：所有非空格子的最小外接矩形。 <b>组件</b>：读格与写格的总数，传送带和十字不算。</p>
-      <p>每关我们都放了一个自己的解作为「已知最佳」。如果你做得更小，可以在 GitHub 提 issue，Actions 会自动跑完所有测试并更新记录。</p>
+      <p>每关我们都放了一个自己的解作为参考，并分别记三项成绩：<b>最小面积</b>、<b>最少组件</b>、<b>最少步数</b>（步数按样例 2 的输入算）。三项是三台不同机器的记录，各比各的；任意一项更好，都可以在 GitHub 提 issue，Actions 会自动跑完所有测试并只更新那一项。</p>
+      <p>你自己也有三块答题板（面积 / 组件 / 步数），各存一台机器。某块板的成绩达到当前最优的记录，就点亮一颗星，50 关一共 <b>150</b> 颗。记录被人刷新后，你的星星会按新记录重新判定。</p>
     </div>
     <div class="m-actions" style="margin-top:18px"><button class="primary grow" data-act="close">开始玩</button></div>
   `, (root) => root.querySelector('[data-act="close"]').addEventListener('click', closeModal));
@@ -758,7 +888,7 @@ function boot() {
   selectLevel(0);
   fetch('./bests.json', { cache: 'no-store' })
     .then((r) => (r.ok ? r.json() : null))
-    .then((d) => { if (d && typeof d === 'object') { state.bests = d; renderStats(); } })
+    .then((d) => { if (d && typeof d === 'object') { state.bests = d; renderStats(); renderLevels(); } })
     .catch(() => {});
 }
 window.__qm = { state, renderAll, selectLevel, machineToText, parseMachine, runDemo, judge, openModal, closeModal };
