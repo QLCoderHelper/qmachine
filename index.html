@@ -6,7 +6,7 @@
 <title>队列机 · Queue Machine</title>
 <meta name="description" content="一个能玩的小型计算模型：在网格上传送带、读格和写格，把颜色队列变成你想要的输出。" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f17'/%3E%3Ccircle cx='11' cy='16' r='5' fill='%23ff5f7a'/%3E%3Ccircle cx='21' cy='16' r='5' fill='%234f9dff'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="./assets/style.css?v=20261208f" />
+<link rel="stylesheet" href="./assets/style.css?v=20261208g" />
 </head>
 <body>
 
@@ -120,7 +120,7 @@
       <div class="records" id="records"></div>
       <div class="boards-head">我的答题板</div>
       <div class="boards" id="boards"></div>
-      <p class="score-note">面积 = 非空格子的最小外接矩形；组件 = 读格 + 写格；步数按「样例 2」的输入计。三项分成三个记录各自收录——最省面积、最省组件、最省步数很可能是三台不同的机器。你自己的三块答题板也各记各的，某块达到当前最优就点亮一颗星，50 关共 <b>150</b> 颗；记录更新后星星自动重算。发现更优解？<a id="link-issue" target="_blank" rel="noopener">提交 issue</a>，Actions 会按维度分别判定。</p>
+      <p class="score-note">面积 = 非空格子的最小外接矩形；组件 = 读格 + 写格（必备的起点 S、终点 EE 不算）；步数按「样例 2」的输入计。三项分成三个记录各自收录——最省面积、最省组件、最省步数很可能是三台不同的机器。你自己的三块答题板也各记各的，某块达到当前最优就点亮一颗星，50 关共 <b>150</b> 颗；记录更新后星星自动重算。发现更优解？<a id="link-issue" target="_blank" rel="noopener">提交 issue</a>，Actions 会按维度分别判定。</p>
     </div>
 
     <div class="panel">
@@ -136,6 +136,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script type="module" src="./assets/app.js?v=20261208f"></script>
+<script type="module" src="./assets/app.js?v=20261208g"></script>
 </body>
 </html>

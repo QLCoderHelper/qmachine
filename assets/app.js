@@ -1,8 +1,8 @@
-import { LEVELS, CHAPTERS } from './levels.js?v=20261208f';
+import { LEVELS, CHAPTERS } from './levels.js?v=20261208g';
 import {
   makeEmptyMachine, parseMachine, machineToText, machineStats,
   run, runTests, DIR_CHARS, ERRORS, COLOR_NAMES,
-} from './sim.js?v=20261208f';
+} from './sim.js?v=20261208g';
 
 const $ = (s, el = document) => el.querySelector(s);
 const REPO = 'QLCoderHelper/qmachine';
@@ -795,6 +795,7 @@ $('#btn-rules').addEventListener('click', () => {
       <p>机器下面有个<b>自定义输入</b>框：随便敲一串 R/B（也可以塞 G、Y 试试会把哨兵搞成什么样），点「跑这条」就能在你这台机器上试跑，不影响通关判定。</p>
       <h3>成绩怎么算</h3>
       <p><b>面积</b>：所有非空格子的最小外接矩形。 <b>组件</b>：读格与写格的总数，传送带和十字不算。</p>
+      <p><b>必备件</b>：任何一台机器都必须有且只有一个起点 <b>S</b>、至少一个终点 <b>EE</b>（小车开进 EE 就结束，此时队列剩下的就是输出）。缺起点或终点直接判无效；这两个格子是必备件，不计入「组件」数。</p>
       <p>每关我们都放了一个自己的解作为参考，并分别记三项成绩：<b>最小面积</b>、<b>最少组件</b>、<b>最少步数</b>（步数按样例 2 的输入算）。三项是三台不同机器的记录，各比各的；任意一项更好，都可以在 GitHub 提 issue，Actions 会自动跑完所有测试并只更新那一项。</p>
       <p>你自己也有三块答题板（面积 / 组件 / 步数），各存一台机器。某块板的成绩达到当前最优的记录，就点亮一颗星，50 关一共 <b>150</b> 颗。记录被人刷新后，你的星星会按新记录重新判定。</p>
     </div>
