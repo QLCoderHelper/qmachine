@@ -1,0 +1,202 @@
+{
+  "pass": {
+    "area": 2,
+    "components": 0
+  },
+  "stamp": {
+    "area": 3,
+    "components": 1
+  },
+  "allred": {
+    "area": 12,
+    "components": 4
+  },
+  "keepred": {
+    "area": 12,
+    "components": 3
+  },
+  "wipe": {
+    "area": 12,
+    "components": 2
+  },
+  "swap": {
+    "area": 12,
+    "components": 4
+  },
+  "double": {
+    "area": 12,
+    "components": 6
+  },
+  "triple": {
+    "area": 20,
+    "components": 8
+  },
+  "wideR": {
+    "area": 12,
+    "components": 5
+  },
+  "wideB": {
+    "area": 12,
+    "components": 5
+  },
+  "tag": {
+    "area": 12,
+    "components": 6
+  },
+  "weave": {
+    "area": 12,
+    "components": 6
+  },
+  "unweave": {
+    "area": 12,
+    "components": 6
+  },
+  "tailg": {
+    "area": 15,
+    "components": 5
+  },
+  "tailr": {
+    "area": 15,
+    "components": 5
+  },
+  "tailrb": {
+    "area": 18,
+    "components": 6
+  },
+  "tailgg": {
+    "area": 18,
+    "components": 6
+  },
+  "tail3": {
+    "area": 21,
+    "components": 7
+  },
+  "prefix": {
+    "area": 12,
+    "components": 4
+  },
+  "r3b1": {
+    "area": 16,
+    "components": 6
+  },
+  "r1b3": {
+    "area": 16,
+    "components": 6
+  },
+  "swaptail": {
+    "area": 15,
+    "components": 5
+  },
+  "doubletail": {
+    "area": 15,
+    "components": 7
+  },
+  "tagtail": {
+    "area": 15,
+    "components": 7
+  },
+  "dropbtail": {
+    "area": 15,
+    "components": 4
+  },
+  "weavetail": {
+    "area": 15,
+    "components": 7
+  },
+  "allredtail": {
+    "area": 15,
+    "components": 5
+  },
+  "quad": {
+    "area": 20,
+    "components": 10
+  },
+  "quadasym": {
+    "area": 16,
+    "components": 7
+  },
+  "quint": {
+    "area": 28,
+    "components": 12
+  },
+  "rbrb": {
+    "area": 20,
+    "components": 10
+  },
+  "rrbr": {
+    "area": 20,
+    "components": 10
+  },
+  "taggg": {
+    "area": 20,
+    "components": 8
+  },
+  "sext": {
+    "area": 28,
+    "components": 14
+  },
+  "longasym": {
+    "area": 20,
+    "components": 9
+  },
+  "sexttail": {
+    "area": 35,
+    "components": 15
+  },
+  "quinttail": {
+    "area": 42,
+    "components": 14
+  },
+  "quadtail": {
+    "area": 35,
+    "components": 13
+  },
+  "rbrbtail": {
+    "area": 25,
+    "components": 11
+  },
+  "dropbtail2": {
+    "area": 18,
+    "components": 5
+  },
+  "wipetail": {
+    "area": 15,
+    "components": 3
+  },
+  "swaptail2": {
+    "area": 18,
+    "components": 6
+  },
+  "tagtail2": {
+    "area": 21,
+    "components": 9
+  },
+  "final1": {
+    "area": 36,
+    "components": 16
+  },
+  "final2": {
+    "area": 36,
+    "components": 18
+  },
+  "final3": {
+    "area": 45,
+    "components": 19
+  },
+  "final4": {
+    "area": 63,
+    "components": 21
+  },
+  "final5": {
+    "area": 36,
+    "components": 16
+  },
+  "final6": {
+    "area": 35,
+    "components": 13
+  },
+  "final7": {
+    "area": 63,
+    "components": 19
+  }
+}

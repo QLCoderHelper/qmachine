@@ -1,0 +1,87 @@
+name: 提交更优解
+description: 提交某一关的更小面积 / 更少组件方案，机器人会自动跑全部测试
+title: "[方案] "
+labels: ["solution"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢改进！提交后 GitHub Actions 会自动跑这一关的全部测试，并在下面回复成绩对比。
+        只有**通过全部测试**且**成绩更好**才会更新排行榜。
+  - type: dropdown
+    id: level
+    attributes:
+      label: 关卡
+      description: 选你要挑战的关卡
+      options:
+        - 01 · 直通（pass）
+        - 02 · 盖章（stamp）
+        - 03 · 全红（allred）
+        - 04 · 红筛（keepred）
+        - 05 · 清空（wipe）
+        - 06 · 互换（swap）
+        - 07 · 加倍（double）
+        - 08 · 三倍（triple）
+        - 09 · 偏红（wideR）
+        - 10 · 偏蓝（wideB）
+        - 11 · 贴绿（tag）
+        - 12 · 交织（weave）
+        - 13 · 反交织（unweave）
+        - 14 · 收尾绿（tailg）
+        - 15 · 收尾红（tailr）
+        - 16 · 双尾（tailrb）
+        - 17 · 双绿（tailgg）
+        - 18 · 三尾（tail3）
+        - 19 · 前置绿（prefix）
+        - 20 · 红三蓝一（r3b1）
+        - 21 · 红一蓝三（r1b3）
+        - 22 · 互换收尾（swaptail）
+        - 23 · 加倍收尾（doubletail）
+        - 24 · 贴绿收尾（tagtail）
+        - 25 · 红筛收尾（dropbtail）
+        - 26 · 交织收尾（weavetail）
+        - 27 · 全红收尾（allredtail）
+        - 28 · 四倍（quad）
+        - 29 · 四倍偏科（quadasym）
+        - 30 · 五倍（quint）
+        - 31 · 红蓝红蓝（rbrb）
+        - 32 · 三红一蓝（rrbr）
+        - 33 · 双绿词（taggg）
+        - 34 · 六倍（sext）
+        - 35 · 六倍偏科（longasym）
+        - 36 · 六倍收尾（sexttail）
+        - 37 · 五倍双尾（quinttail）
+        - 38 · 四倍三尾（quadtail）
+        - 39 · 交错收尾（rbrbtail）
+        - 40 · 筛蓝双尾（dropbtail2）
+        - 41 · 清空收尾（wipetail）
+        - 42 · 互换双尾（swaptail2）
+        - 43 · 贴绿三尾（tagtail2）
+        - 44 · 七倍（final1）
+        - 45 · 八倍（final2）
+        - 46 · 八倍收尾（final3）
+        - 47 · 八倍三尾（final4）
+        - 48 · 棋盘条纹（final5）
+        - 49 · 绿尾巴（final6）
+        - 50 · 大结局（final7）
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: 方案
+      description: 直接粘贴机器文本（和站内「导出文本」格式一致，空格分列、换行分行）
+      render: text
+      placeholder: |
+        S>  g>  BRG> EE
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: 说明（可选）
+      description: 一句话说明你的思路
+  - type: markdown
+    attributes:
+      value: |
+        提示：面积是所有格子最小外接矩形的面积，组件是读写格数量。两项都更小才算更好。

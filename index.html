@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>队列机 · Queue Machine</title>
+<meta name="description" content="一个能玩的小型计算模型：在网格上传送带、读格和写格，把颜色队列变成你想要的输出。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f17'/%3E%3Ccircle cx='11' cy='16' r='5' fill='%23ff5f7a'/%3E%3Ccircle cx='21' cy='16' r='5' fill='%234f9dff'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./assets/style.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo"><span></span><span></span></div>
+    <div class="brand-text">
+      <h1>队列机</h1>
+      <p>Queue Machine</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="ghost" id="btn-rules">规则</button>
+    <button class="ghost icon" id="btn-theme" title="切换主题">◐</button>
+    <a class="ghost icon" id="link-github" target="_blank" rel="noopener" title="GitHub 仓库">↗</a>
+  </div>
+</header>
+
+<main class="layout">
+
+  <aside class="levels" id="levels">
+    <div class="levels-head">
+      <span>关卡</span>
+      <span class="progress-text" id="progress-text">0 / 6</span>
+    </div>
+    <ol id="level-list"></ol>
+    <div class="levels-foot">
+      <p>按顺序解锁。通关后记录你的最小矩形面积与最少组件。</p>
+    </div>
+  </aside>
+
+  <section class="stage">
+    <div class="stage-head">
+      <div class="stage-title">
+        <span class="tag" id="level-tag">入门</span>
+        <h2 id="level-title">直通</h2>
+        <span class="stage-sub" id="level-en">Hello, Machine</span>
+      </div>
+      <div class="stage-goal" id="level-goal">输入什么，就输出什么。</div>
+    </div>
+
+    <div class="board-area">
+      <div class="board-wrap" id="board-wrap">
+        <div class="board" id="board">
+          <div class="car" id="car"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4 21 20H3Z"/></svg></div>
+        </div>
+      </div>
+      <div class="queue-panel">
+        <div class="qp-head">
+          <span>队列</span>
+          <span class="qp-sub">左边是队头</span>
+        </div>
+        <div class="queue" id="queue"></div>
+        <div class="qp-meta">
+          <span id="step-count">0 步</span>
+          <span id="run-status">待机</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl-group">
+        <button class="primary" id="btn-run">▶ 运行</button>
+        <button class="ghost" id="btn-step">单步</button>
+        <button class="ghost" id="btn-reset">清空</button>
+        <button class="ghost" id="btn-undo" title="撤销 (Ctrl+Z)">撤销</button>
+      </div>
+      <div class="ctrl-group speed">
+        <span class="lbl">速度</span>
+        <input type="range" id="speed" min="0.5" max="4" step="0.5" value="1" />
+        <span class="lbl" id="speed-label">1×</span>
+      </div>
+    </div>
+
+    <div class="palette" id="palette"></div>
+
+    <details class="textbox">
+      <summary>文本编辑 / 导入导出</summary>
+      <p class="hint">和原版一样：<code>..</code> 空、<code>S&gt;</code> 起点、<code>EE</code> 终点、<code>-&gt;</code> 传送带、<code>++</code> 十字、<code>r&gt;</code> 写、<code>RB&gt;</code> 读两色、<code>BRG&gt;</code> 读三色。</p>
+      <textarea id="machine-text" spellcheck="false"></textarea>
+      <div class="textbox-actions">
+        <button class="ghost" id="btn-apply">应用文本</button>
+        <button class="ghost" id="btn-copy">复制我的方案</button>
+        <span class="textbox-msg" id="textbox-msg"></span>
+      </div>
+    </details>
+  </section>
+
+  <aside class="side">
+    <div class="panel">
+      <h3>本关目标</h3>
+      <p class="goal-text" id="side-goal"></p>
+      <div class="sample" id="side-sample"></div>
+      <div class="hint-list" id="hint-list"></div>
+    </div>
+
+    <div class="panel">
+      <h3>成绩</h3>
+      <div class="score-grid">
+        <div><span class="k">你的面积</span><b id="my-area">—</b></div>
+        <div><span class="k">你的组件</span><b id="my-comps">—</b></div>
+        <div><span class="k">已知最佳</span><b id="best-area">—</b></div>
+        <div><span class="k">最佳组件</span><b id="best-comps">—</b></div>
+      </div>
+      <p class="score-note">面积 = 非空格子的最小外接矩形；组件 = 读格 + 写格。发现更优解？<a id="link-issue" target="_blank" rel="noopener">提交 issue</a>，Actions 会自动验证。</p>
+    </div>
+
+    <div class="panel">
+      <h3>通关记录</h3>
+      <div class="record" id="record">还没有通关记录。</div>
+    </div>
+  </aside>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" id="modal-card"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script type="module" src="./assets/app.js"></script>
+</body>
+</html>
