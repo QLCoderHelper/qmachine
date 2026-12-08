@@ -1,3 +1,3 @@
-Sv .. Rv ..
-g> -> RBG> EE
-.. .. R^ ..
+Sv Rv ..
+G> RBG> EE
+.. R^ ..

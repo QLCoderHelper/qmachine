@@ -374,11 +374,17 @@ function chapterOf(list) {
   return out;
 }
 
+/* 手工/自动精简过的更优解：verify/solutions.json 优先于骨架生成结果 */
+const OVERRIDES = (() => {
+  const f = path.join(ROOT, 'verify/solutions.json');
+  return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {};
+})();
+
 let bad = 0;
 const rows = [];
 for (const [i, spec] of L.entries()) {
   let text;
-  try { text = spec.hand || build(spec); } catch (e) { console.log('BUILD FAIL', spec.id, e.message); bad++; continue; }
+  try { text = OVERRIDES[spec.id] || spec.hand || build(spec); } catch (e) { console.log('BUILD FAIL', spec.id, e.message); bad++; continue; }
   const m = parseMachine(text);
   const fn = fnOf(spec);
   const cases = buildCases(fn, i);

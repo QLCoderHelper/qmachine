@@ -8,19 +8,19 @@
     "components": 1
   },
   "allred": {
-    "area": 12,
+    "area": 9,
     "components": 4
   },
   "keepred": {
-    "area": 12,
+    "area": 9,
     "components": 3
   },
   "wipe": {
-    "area": 12,
+    "area": 9,
     "components": 2
   },
   "swap": {
-    "area": 12,
+    "area": 9,
     "components": 4
   },
   "double": {
@@ -52,27 +52,27 @@
     "components": 6
   },
   "tailg": {
-    "area": 15,
+    "area": 12,
     "components": 5
   },
   "tailr": {
-    "area": 15,
+    "area": 12,
     "components": 5
   },
   "tailrb": {
-    "area": 18,
+    "area": 15,
     "components": 6
   },
   "tailgg": {
-    "area": 18,
+    "area": 15,
     "components": 6
   },
   "tail3": {
-    "area": 21,
+    "area": 18,
     "components": 7
   },
   "prefix": {
-    "area": 12,
+    "area": 9,
     "components": 4
   },
   "r3b1": {
@@ -84,7 +84,7 @@
     "components": 6
   },
   "swaptail": {
-    "area": 15,
+    "area": 12,
     "components": 5
   },
   "doubletail": {
@@ -96,7 +96,7 @@
     "components": 7
   },
   "dropbtail": {
-    "area": 15,
+    "area": 12,
     "components": 4
   },
   "weavetail": {
@@ -104,7 +104,7 @@
     "components": 7
   },
   "allredtail": {
-    "area": 15,
+    "area": 12,
     "components": 5
   },
   "quad": {
@@ -156,15 +156,15 @@
     "components": 11
   },
   "dropbtail2": {
-    "area": 18,
+    "area": 15,
     "components": 5
   },
   "wipetail": {
-    "area": 15,
+    "area": 12,
     "components": 3
   },
   "swaptail2": {
-    "area": 18,
+    "area": 15,
     "components": 6
   },
   "tagtail2": {

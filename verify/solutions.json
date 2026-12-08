@@ -1,0 +1,18 @@
+{
+  "allred": "Sv Rv ..\nG> RBG> EE\n.. R^ ..",
+  "keepred": "Sv Rv ..\nG> RBG> EE\n.. -^ ..",
+  "wipe": "Sv -v ..\nG> RBG> EE\n.. -^ ..",
+  "swap": "Sv Bv ..\nG> RBG> EE\n.. R^ ..",
+  "tailg": "Sv Rv .. ..\nG> RBG> G> EE\n.. B^ .. ..",
+  "tailr": "Sv Rv .. ..\nG> RBG> R> EE\n.. B^ .. ..",
+  "tailrb": "Sv Rv .. .. ..\nG> RBG> R> B> EE\n.. B^ .. .. ..",
+  "tailgg": "Sv Rv .. .. ..\nG> RBG> G> G> EE\n.. B^ .. .. ..",
+  "tail3": "Sv Rv .. .. .. ..\nG> RBG> R> B> G> EE\n.. B^ .. .. .. ..",
+  "prefix": "Sv Rv ..\nG> RB> EE\n.. B^ ..",
+  "swaptail": "Sv Bv .. ..\nG> RBG> G> EE\n.. R^ .. ..",
+  "dropbtail": "Sv Rv .. ..\nG> RBG> G> EE\n.. -^ .. ..",
+  "allredtail": "Sv Rv .. ..\nG> RBG> G> EE\n.. R^ .. ..",
+  "dropbtail2": "Sv Rv .. .. ..\nG> RBG> R> B> EE\n.. -^ .. .. ..",
+  "wipetail": "Sv -v .. ..\nG> RBG> G> EE\n.. -^ .. ..",
+  "swaptail2": "Sv Bv .. .. ..\nG> RBG> R> B> EE\n.. R^ .. .. .."
+}

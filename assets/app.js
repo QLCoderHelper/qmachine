@@ -1,8 +1,8 @@
-import { LEVELS, CHAPTERS } from './levels.js';
+import { LEVELS, CHAPTERS } from './levels.js?v=20261208b';
 import {
   makeEmptyMachine, parseMachine, machineToText, machineStats,
   run, runTests, DIR_CHARS, ERRORS, COLOR_NAMES,
-} from './sim.js';
+} from './sim.js?v=20261208b';
 
 const $ = (s, el = document) => el.querySelector(s);
 const REPO = 'QLCoderHelper/qmachine';
@@ -464,7 +464,9 @@ function prepare() {
   state.demoResult = res;
   state.frames = res.trace || [];
   if (!state.frames.length) {
-    toast(ERRORS[res.error] || '机器还没搭好', true);
+    const msg = ERRORS[res.error] || '机器还没搭好';
+    $('#run-status').textContent = msg;
+    toast(msg, true);
     return false;
   }
   return true;
@@ -528,6 +530,7 @@ function stepOnce() {
     if (!prepare()) return;
     state.frame = 0;
     showFrame(0);
+    $('#run-status').textContent = `单步 ${1}/${state.frames.length}`;
     return;
   }
   state.frame++;
@@ -538,6 +541,7 @@ function stepOnce() {
     return;
   }
   showFrame(state.frame);
+  $('#run-status').textContent = `单步 ${state.frame + 1}/${state.frames.length}`;
 }
 
 function judge() {
