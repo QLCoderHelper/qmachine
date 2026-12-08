@@ -1,8 +1,8 @@
-import { LEVELS, CHAPTERS } from './levels.js?v=20261208b';
+import { LEVELS, CHAPTERS } from './levels.js?v=20261208c';
 import {
   makeEmptyMachine, parseMachine, machineToText, machineStats,
   run, runTests, DIR_CHARS, ERRORS, COLOR_NAMES,
-} from './sim.js?v=20261208b';
+} from './sim.js?v=20261208c';
 
 const $ = (s, el = document) => el.querySelector(s);
 const REPO = 'QLCoderHelper/qmachine';
@@ -457,9 +457,7 @@ function stopAnim() {
   state.running = false;
 }
 
-function prepare() {
-  const lv = current();
-  const input = demoPair(lv)[0];
+function prepareInput(input) {
   const res = run(state.machine, input, { trace: true, maxSteps: 20000 });
   state.demoResult = res;
   state.frames = res.trace || [];
@@ -470,6 +468,10 @@ function prepare() {
     return false;
   }
   return true;
+}
+
+function prepare() {
+  return prepareInput(demoPair(current())[0]);
 }
 
 function showFrame(i) {
@@ -659,6 +661,7 @@ $('#btn-rules').addEventListener('click', () => {
       <p>开到网格外或空格子上、或者绕不出来，都算失败。</p>
       <p><b>输入只有 R 和 B</b>：每关的测试只会喂只含 R、B 的串（长度 0–10，空串也算一条），所以 G、Y 可以随便拿来做哨兵；只有本关目标要求时，输出里才会出现 G。</p>
       <p>样例里同一种颜色连写很多次时会缩写成 <b>R×8</b>，表示连续 8 个 R。</p>
+      <p>机器下面有个<b>自定义输入</b>框：随便敲一串 R/B（也可以塞 G、Y 试试会把哨兵搞成什么样），点「跑这条」就能在你这台机器上试跑，不影响通关判定。</p>
       <h3>成绩怎么算</h3>
       <p><b>面积</b>：所有非空格子的最小外接矩形。 <b>组件</b>：读格与写格的总数，传送带和十字不算。</p>
       <p>每关我们都放了一个自己的解作为「已知最佳」。如果你做得更小，可以在 GitHub 提 issue，Actions 会自动跑完所有测试并更新记录。</p>
@@ -683,6 +686,49 @@ $('#btn-apply').addEventListener('click', () => {
 });
 $('#btn-copy').addEventListener('click', () => copyText(machineToText(state.machine)));
 
+/* ── 自定义输入 ───────────────────────────────────────── */
+const CUSTOM_KEY = 'qm.custom.v1';
+
+function cleanInput(raw) {
+  return String(raw).toUpperCase().replace(/[^RBGY]/g, '').slice(0, 24);
+}
+
+function ptOut(seq, err) {
+  const el = $('#pt-out');
+  if (err) { el.innerHTML = `<span class="pt-err">${err}</span>`; return; }
+  el.innerHTML = `输出 ${chips(seq)}`;
+}
+
+function runCustom() {
+  const input = $('#custom-input').value;
+  if (!input) { $('#pt-out').innerHTML = '<span class="pt-err">先写一串颜色，比如 RBBR</span>'; return; }
+  if (state.running) stopAnim();
+  state.frame = -1;
+  if (!prepareInput(input)) { $('#pt-out').innerHTML = '<span class="pt-err">机器没跑起来</span>'; return; }
+  playFrames(() => {
+    const res = state.demoResult;
+    if (res.ok) {
+      $('#run-status').textContent = '试跑完成';
+      ptOut(res.output);
+    } else {
+      $('#run-status').textContent = '失败';
+      ptOut(null, ERRORS[res.error] || '出错了');
+    }
+  });
+}
+
+$('#custom-input').addEventListener('input', (e) => {
+  const v = cleanInput(e.target.value);
+  if (v !== e.target.value) e.target.value = v;
+  localStorage.setItem(CUSTOM_KEY, v);
+  if (!v) { $('#pt-out').textContent = '只试跑，不影响通关判定'; return; }
+  $('#pt-out').innerHTML = `输入 ${chips(v)}`;
+});
+$('#custom-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); runCustom(); }
+});
+$('#btn-run-custom').addEventListener('click', runCustom);
+
 /* ── 按钮 ─────────────────────────────────────────────── */
 $('#btn-run').addEventListener('click', runDemo);
 $('#btn-step').addEventListener('click', stepOnce);
@@ -706,6 +752,8 @@ window.addEventListener('resize', () => { layoutBoard(); });
 /* ── 启动 ─────────────────────────────────────────────── */
 function boot() {
   applyTheme(localStorage.getItem(K_THEME) || 'dark');
+  const saved = localStorage.getItem(CUSTOM_KEY);
+  if (saved) { $('#custom-input').value = saved; $('#pt-out').innerHTML = `输入 ${chips(saved)}`; }
   $('#link-github').href = `https://github.com/${REPO}`;
   selectLevel(0);
   fetch('./bests.json', { cache: 'no-store' })
